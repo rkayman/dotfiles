@@ -8,7 +8,7 @@ tap "flewgg/tap", trusted: { casks: ["unfold"] }
 tap "galaxy-io/tap", trusted: true
 tap "lab421/tap", trusted: true
 tap "nats-io/nats-tools", trusted: true
-tap "nikitabobko/tap"
+tap "nikitabobko/tap", trusted: { casks: ["aerospace"] }
 tap "raine/aven", trusted: { casks: ["aven"] }
 tap "typewhisper/tap", trusted: true
 # Terminal monitor for AI coding agent sessions
@@ -27,8 +27,6 @@ brew "apr"
 brew "c-ares"
 # Download with resuming and segmented downloading
 brew "aria2"
-# Print a list of paths as a tree of paths
-brew "as-tree"
 # Perl compatible regular expressions library with a new API
 brew "pcre2"
 # Core application library for C
@@ -85,16 +83,12 @@ brew "colima"
 brew "container"
 # NaCl networking and cryptography library
 brew "libsodium"
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.14"
 # Terminal-based dashboard for managing cron jobs locally and on servers
 brew "cronboard"
 # JPEG image codec that aids compression and decompression
 brew "jpeg-turbo"
 # Scans binaries and SBOMs for known vulnerabilities and prepares reports
 brew "cve-bin-tool"
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.12"
 # DuckDuckGo from the terminal
 brew "ddgr"
 # Secure runtime for JavaScript and TypeScript
@@ -165,14 +159,16 @@ brew "jwt-ui"
 brew "koji"
 # Kubernetes command-line interface
 brew "kubernetes-cli"
+# Port scanning utility for large networks
+brew "nmap"
+# Self-hosted network scanner and device inventory with a web dashboard
+brew "lan-orangutan"
 # Unix documentation system
 brew "man-db"
 # Mac App Store command-line interface
 brew "mas"
 # Terminal image, video, directory, and Markdown viewer
 brew "mcat"
-# Fast markdown preview server with live reload and theme support
-brew "mdserve"
 # Deep clean and optimize your Mac
 brew "mole"
 # Simple text editor with clickable interface
@@ -181,14 +177,10 @@ brew "msedit"
 brew "nats"
 # Lightweight cloud messaging system
 brew "nats-server"
-# Ambitious Vim-fork focused on extensibility and agility
-brew "neovim"
 # Interactive network connection monitor with friendly service names
 brew "netshow"
 # Network troubleshooting TUI
 brew "network-doctor"
-# Port scanning utility for large networks
-brew "nmap"
 # Read, edit, and automate Office documents (.docx, .xlsx, .pptx)
 brew "officecli"
 # Autonomous, self-improving AI agent in a single Rust binary
@@ -219,6 +211,10 @@ brew "pulumictl"
 brew "pyright"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.11"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.12"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.14"
 # Interactive minimalist TUI to query JSON, CSV, and TSV using SQL
 brew "qo"
 # Utility for encoding or decoding QR code
@@ -293,8 +289,6 @@ brew "dmmulroy/tap/jj-starship", trusted: true
 brew "felixkratz/formulae/borders"
 # Local-first task manager CLI and sync server
 brew "raine/aven/aven", trusted: true
-# AeroSpace is an i3-like tiling window manager for macOS
-cask "nikitabobko/tap/aerospace", trusted: true
 # Configure Gatekeeper, unquarantine and self-sign apps
 cask "alienator88-sentinel"
 # Inspect application bundles
@@ -317,27 +311,45 @@ cask "codex"
 cask "crisp"
 # GUI for Apple's container CLI
 cask "davit"
+# Menu bar manager
+cask "dimble"
 # Developer platform
 cask "dotnet-sdk"
 # Excalidraw client
 cask "excalidrawz"
 # Offline voice-to-text dictation app with AI enhancement
 cask "fluidvoice"
+# Icon fonts for shell prompts and terminals
 cask "font-awesome-terminal-fonts"
+# Monospaced typeface by Alan Dague-Greene
 cask "font-courier-prime"
+# Monospaced coding typeface with ligatures for programming operators
 cask "font-fira-code"
+# Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
+# Monospaced typeface designed for source code
 cask "font-hack"
+# Hack patched with Nerd Fonts developer icons
 cask "font-hack-nerd-font"
+# Monospaced coding face with a tall lowercase and programming ligatures
 cask "font-jetbrains-mono"
+# JetBrains Mono patched with Nerd Fonts developer icons
 cask "font-jetbrains-mono-nerd-font"
+# Grotesque sans serif typeface
 cask "font-league-gothic"
+# Menlo-derived programming typeface with adjustable line spacing variants
 cask "font-meslo-lg"
+# Menlo-derived programming typeface with dotted zeros
 cask "font-meslo-lg-dz"
+# Meslo LG patched with Nerd Fonts developer icons
 cask "font-meslo-lg-nerd-font"
+# Source Code Pro patched with Nerd Fonts developer icons
 cask "font-sauce-code-pro-nerd-font"
+# Monospaced Adobe typeface designed for coding
 cask "font-source-code-pro"
+# Adobe sans serif designed for interface text
 cask "font-source-sans-3"
+# Transitional serif typeface for Latin, Greek and Cyrillic
 cask "font-source-serif-4"
 # File-automation app that watches folders and runs rules
 cask "lab421/tap/forel"
@@ -365,14 +377,12 @@ cask "hex-fiend"
 cask "homebrew-app"
 # Keyboard shortcut conflict detector
 cask "hotkeyclash"
-# Tiling window manager
-cask "hyprmac"
 # Free and open-source media player
 cask "iina"
-# Keyboard customiser
-cask "karabiner-elements"
 # Keyboard and mouse input visualizer
 cask "keyty"
+# Tiling window manager
+cask "kiwidesk"
 # File system integration
 cask "macfuse"
 # Full TeX Live distribution with GUI applications
@@ -393,6 +403,8 @@ cask "neodisk"
 cask "obs"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
+# Tiling window manager
+cask "omniwm"
 # Personal AI assistant with local memory and integrations
 cask "openhuman"
 # AI usage tracker for Cursor, Claude Code, Codex, Copilot and more
@@ -425,6 +437,8 @@ cask "swiftdefaultappsprefpane"
 cask "swiftformat-for-xcode"
 # Real time file synchronisation software
 cask "syncthing-app"
+# Database client for PostgreSQL, MySQL, SQLite, BigQuery and data files
+cask "tabletist"
 # App to make lists and help with organisation
 cask "taskpaper"
 # Terminal-based web browser
