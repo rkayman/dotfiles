@@ -1,6 +1,7 @@
 {
   "trustedtaps": [
     "blacktop/tap",
+    "boringbar/chest",
     "dashlane/tap",
     "felixkratz/formulae",
     "finestructure/tap",
