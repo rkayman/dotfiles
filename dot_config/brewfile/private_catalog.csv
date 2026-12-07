@@ -35,7 +35,7 @@ brew,bulletty,misc,retire,Pretty feed reader (ATOM/RSS) that stores articles in 
 brew,c-ares,lib,ignore,Asynchronous DNS library,,aria2 azurite codex-acp htmlhint node pake pyright shortest taskline
 brew,caddy,dev,keep,"Powerful, enterprise-ready, open source web server with automatic HTTPS",,
 brew,carl,base,keep,Calendar for the command-line,,
-brew,certifi,lib,ignore,Mozilla CA bundle for Python,,b2-tools cve-bin-tool httptap isponsorblocktv skillspector snyk-agent-scan subliminal torrra wik
+brew,certifi,lib,ignore,Mozilla CA bundle for Python,,b2-tools cinecli cve-bin-tool httptap isponsorblocktv skillspector snyk-agent-scan subliminal torrra wik
 brew,chezmoi,base,keep,"Manage your dotfiles across multiple diverse machines, securely",,
 brew,cinecli,media,keep,"Browse, inspect, and launch movie torrents directly from your terminal",,
 brew,clippy,misc,keep,Copy files from your terminal that actually paste into GUI apps,,
@@ -113,7 +113,7 @@ brew,pandoc,base,keep,Swiss-army knife of markup format conversion,,
 brew,pandoc-plot,base,keep,Render and include figures in Pandoc documents using many plotting toolkits,,
 brew,pango,lib,ignore,Framework for layout and rendering of i18n text,,ffmpeg-full mactex man-db pake
 brew,parqeye,dev,keep,Peek inside Parquet files right from your terminal,,
-brew,pcre2,lib,ignore,Perl compatible regular expressions library with a new API,,auto-editor cve-bin-tool ffmpeg-full mactex man-db nmap pake ripgrep
+brew,pcre2,lib,ignore,Perl compatible regular expressions library with a new API,,auto-editor cve-bin-tool ffmpeg-full lan-orangutan mactex man-db nmap pake ripgrep
 brew,pgcli,dev,keep,CLI for Postgres with auto-completion and syntax highlighting,,
 brew,pipx,dev,keep,Execute binaries from Python packages in isolated environments,,
 brew,postgresql@18,dev,keep,Object-relational database system,"restart_service: :changed, link: true",
@@ -282,7 +282,7 @@ mas,Acorn,media,keep,Image editor,id: 6737921844,
 mas,Actions,base,keep,Extra actions for Apple Shortcuts,id: 1586435171,
 mas,Amphetamine,misc,retire,Keep your Mac awake,id: 937984704,
 mas,Apple Configurator,misc,keep,Configure and deploy Apple devices,id: 1037126344,
-mas,Base,dev,keep,SQLite database editor,id: 6744867438,
+mas,Base,dev,keep,SQLite database editor,id: 402383384,
 mas,Bookmarks,misc,keep,Bookmark manager,id: 1503569422,
 mas,Clocker,misc,keep,Menu bar world clock,id: 1056643111,
 mas,Code Peek+,base,keep,Quick Look previews for source code,id: 6760186407,
@@ -348,6 +348,6 @@ mas,Wipr,base,keep,Ad blocker for Safari,id: 1662217862,
 mas,XCFormat,dev,keep,Xcode source editor extension for formatting code,id: 1165321484,
 mas,Xcode,dev,keep,Apple IDE,id: 497799835,
 mas,xScope,dev,keep,Screen measurement tools for designers,id: 889428659,
-cargo,books-for-bots,base,keep,Convert ePub to Markdown for books,"source: ""https://github.com/rkayman/books-for-bots""",
-cargo,xan,base,retire,"CSV CLI magician written in Rust (duplicate of brew ""xan"")",,
+cargo,books-for-bots,base,keep,Convert ePub to Markdown for books,,
+cargo,xan,base,ignore,"CSV CLI magician written in Rust (duplicate of brew ""xan"")",,
 go,golang.org/x/tools/gopls,dev,keep,Go language server,,
