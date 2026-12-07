@@ -247,6 +247,69 @@ type TsCompositeHunk = {
 	ops?: string;
 };
 /**
+* One side of a [`CompareHunk`]: where the hunk's lines are, in lines and
+* in the buffer's own bytes.
+*/
+type CompareSide = {
+	/**
+	* First line of the hunk on this side (0-based).
+	*/
+	start: number;
+	/**
+	* Number of lines (0 when the other side alone has lines here).
+	*/
+	count: number;
+	/**
+	* Byte offset of the hunk's first line — for an empty side, where the
+	* other side's lines would go.
+	*/
+	from: number;
+	/**
+	* Byte offset just past the hunk's last line, terminator included.
+	* `from..to` is what replacing this side's lines of the hunk replaces.
+	*/
+	to: number;
+	/**
+	* Where a jump to the hunk puts this side's cursor: `from`, or, for an
+	* empty side, the start of the line before the gap — the line a view's
+	* filler rows for the other side's lines go under, so the cursor sits
+	* at the change rather than past it. At the very top of the text, where
+	* there is no line before, `from`.
+	*/
+	jump: number;
+	/**
+	* Each line's text without its line terminator, as `[start, end)`
+	* byte offsets.
+	*/
+	lines: Array<[number, number]>;
+	/**
+	* For the lines that have a counterpart on the other side (the first
+	* `min(count, other.count)`): the part that differs from it, as
+	* `[start, end)` byte offsets, or `null` when only the line terminator
+	* differs.
+	*/
+	spans: Array<[number, number] | null>;
+};
+/**
+* One hunk of a [`CompareResult`], with the geometry a side-by-side view
+* paints from.
+*/
+type CompareHunk = {
+	/**
+	* The first (left, old) text's side.
+	*/
+	left: CompareSide;
+	/**
+	* The second (right, new) text's side.
+	*/
+	right: CompareSide;
+	/**
+	* The two sides have the same lines but for their terminators: a
+	* missing final newline, or `\r\n` against `\n`.
+	*/
+	eolOnly: boolean;
+};
+/**
 * A run of rows in a plugin-composed buffer that carry code, for the
 * host's highlighter (`setSyntaxRegions`).
 *
@@ -368,6 +431,21 @@ type ViewportInfo = {
 type ScreenSize = {
 	width: number;
 	height: number;
+};
+/**
+* The latest release's notes. Returned by `editor.releaseNotes()`.
+*/
+type ReleaseNotes = {
+	/**
+	* The release's version, e.g. `"0.5.8"`.
+	*/
+	version: string;
+	/**
+	* The release notes as written, in markdown: the section headings
+	* (`### Features`, `### Bug Fixes`, …) and their bullets, exactly as
+	* the published release notes have them.
+	*/
+	markdown: string;
 };
 /**
 * Payload delivered to a plugin's `editor.getNextKey()` Promise when
@@ -857,6 +935,18 @@ type BufferInfo = {
 	*/
 	language: string;
 	/**
+	* Columns per indentation level for this buffer: `editor.tab_size`,
+	* overridden by `languages.<language>.tab_size`, `.editorconfig`, or a
+	* per-buffer "Set Tab Size". A plugin that inserts indentation itself
+	* should use this rather than a fixed width.
+	*/
+	tab_size: number;
+	/**
+	* Whether indentation in this buffer is a tab character rather than
+	* `tab_size` spaces, resolved the same way as `tab_size`.
+	*/
+	use_tabs: boolean;
+	/**
 	* Whether this tab was opened in "preview" (ephemeral) mode — true when
 	* opened via single-click in the file explorer and not yet committed
 	* (no edit, no double-click, no tab-click, no layout change). Plugins
@@ -1113,6 +1203,125 @@ type AddMenuItemOptions = {
 	before?: string;
 };
 /**
+* Options for `editor.addFileExplorerMenuItem`: one plugin item in the
+* file explorer's right-click menu.
+*/
+type FileExplorerMenuItemOptions = {
+	/**
+	* Item label, already translated by the plugin (`editor.t(…)`).
+	*/
+	label: string;
+	/**
+	* Which entries the item is offered for.
+	*/
+	scope: FileExplorerMenuScope;
+	/**
+	* Name of the handler (see `registerHandler`) called with a
+	* `FileExplorerMenuTarget` when the item is chosen.
+	*/
+	handler: string;
+	/**
+	* A context the item depends on, as `setContext` sets it and
+	* `registerCommand`'s `context` names it: while it is not set in the
+	* window, the item is shown greyed out and cannot be chosen. Omit for an
+	* item that is always available.
+	*/
+	context?: string;
+};
+/**
+* Which file explorer entries a plugin's right-click menu item is offered
+* for (see `addFileExplorerMenuItem`). The item shows only when exactly
+* one entry is selected and it is of this kind; the project root is never
+* offered.
+*/
+type FileExplorerMenuScope = "file" | "directory" | "fileOrDirectory";
+/**
+* The kind of file explorer entry a menu item was chosen on.
+*/
+type FileExplorerEntryKind = "file" | "directory";
+/**
+* What a file explorer menu item's handler is called with: the entry it
+* was chosen on.
+*/
+type FileExplorerMenuTarget = {
+	/**
+	* Whether the entry is a file or a folder.
+	*/
+	kind: FileExplorerEntryKind;
+	/**
+	* The entry as the explorer shows it, on the filesystem of the window
+	* whose explorer it is (`path.window`). A symbolic link is not resolved;
+	* `findBufferByPath` finds the entry's buffer if it is open.
+	*/
+	path: WindowPath;
+};
+/**
+* Options for `editor.addTabMenuItem`: one plugin item in the tabs'
+* right-click menu.
+*/
+type TabMenuItemOptions = {
+	/**
+	* Item label, already translated by the plugin (`editor.t(…)`).
+	*/
+	label: string;
+	/**
+	* Which tabs the item is offered for.
+	*/
+	scope: TabMenuScope;
+	/**
+	* Name of the handler (see `registerHandler`) called with a
+	* `TabMenuTarget` when the item is chosen.
+	*/
+	handler: string;
+	/**
+	* A context the item depends on, as `setContext` sets it and
+	* `registerCommand`'s `context` names it: while it is not set in the
+	* window, the item is shown greyed out and cannot be chosen. Omit for an
+	* item that is always available.
+	*/
+	context?: string;
+};
+/**
+* Which tabs a plugin's right-click menu item is offered for (see
+* `addTabMenuItem`).
+*/
+type TabMenuScope = "fileTab" | "anyTab";
+/**
+* What a tab menu item's handler is called with: the tab it was chosen
+* on.
+*/
+type TabMenuTarget = {
+	/**
+	* The window the tab is in. Act there: read its buffers with
+	* `listBuffers(windowId)`.
+	*/
+	windowId: number;
+	/**
+	* The split (pane) whose tab bar the tab is in.
+	*/
+	splitId: number;
+	/**
+	* The buffer the tab shows.
+	*/
+	bufferId: number;
+	/**
+	* The file backing the tab, on its window's filesystem, or `null` for
+	* a tab no file backs. Never `null` for a `"fileTab"` item.
+	*/
+	path: WindowPath | null;
+};
+/**
+* How `openInSystemApp` went.
+*/
+type OpenInSystemAppResult = {
+	"kind": "opened";
+} | {
+	"kind": "notLocal";
+} | {
+	"kind": "failed";
+	error: string;
+};
+/**
 * Plugin-contributed row in the LSP-Servers popup, passed to
 * `editor.setLspMenuContributions`.
 */
@@ -1252,6 +1461,95 @@ type FormatterPackConfig = {
 	args: Array<string>;
 };
 /**
+* One rule: when its key is pressed and the cursor's line matches, the
+* line is rewritten from templates instead of the key's normal edit.
+*
+* The same format serves a language's `edit_rules` setting
+* (`languages.<id>.edit_rules` in config.json), a language pack's
+* `editRules`, and `registerEditRules`. In config.json and a pack's
+* manifest the keys are snake_case (`replace_before`, `replace_after`);
+* the plugin API spells those two `replaceBefore` / `replaceAfter`.
+*
+* The line is split at the cursor into the text **before** it (from the
+* line start) and the text **after** it (to the line end, without the line
+* break). `before` and `after` are regular expressions searched in those
+* two parts (Rust `regex` syntax: no look-around or back-references; use
+* `^` and `$` to anchor). Both must match for the rule to apply; one left
+* out matches anything. The result is
+*
+* ```text
+* (replace_before ?? before) + (insert ?? "") + CURSOR + (replace_after ?? after)
+* ```
+*
+* so `insert` adds text at the cursor and the `replace*` templates rewrite
+* either part. At least one of the three must be given.
+*
+* Templates are literal text with these substitutions:
+*
+* - `$1`, `${1}`: a capture group of `before` by number (`$0` is its whole
+*   match); after `$` every digit counts, as in search & replace (`$12` is
+*   group 12; write `${1}2` for group 1 then `2`). `${name}`: a named
+*   group of `before` or else of `after`. A group that did not take part
+*   in the match is empty.
+* - `${inc:REF}`: the capture (a `REF` as above, e.g. `${inc:2}`) as a
+*   decimal number plus one, keeping zero-padding (`09` → `10`, `007` → `008`).
+* - `${cycle:REF:a|b|c}`: the value after the capture's value in the
+*   list, wrapping around (`b` → `c`, `c` → `a`). List the values in the
+*   reverse order to step backwards.
+* - `${indent}`: one indentation level of the buffer — a tab, or
+*   `tab_size` spaces, per its `use_tabs` / `tab_size` settings.
+* - `${dedent:REF}`: the capture with one indentation level taken off its
+*   start: a leading tab, or `tab_size` leading spaces.
+* - `$$`: a literal `$`.
+* - `\n`: a line break (the two characters backslash and `n`; a real line
+*   break works too), `\t`: a tab, `\r`: a carriage return, `\\`: a
+*   backslash — the escapes search & replace takes. A backslash before
+*   anything else is itself. A line break is written as the buffer's line
+*   ending (`\n` or `\r\n`). In config.json the backslash is escaped
+*   (`"insert": "\\n$1"`); the Settings UI shows and takes `\n` as is.
+*
+* When `${inc}`, `${cycle}` or `${dedent}` has nothing to work with (not a
+* number, a value not in the list, less than a level of indentation), the
+* rule does not apply and the next one is tried.
+*
+* Rules answer Enter, Tab and Shift+Tab, also when a plugin runs them
+* with `executeAction`. The `insert_line_below` action (vi's `o`: line
+* end, then Enter) takes only a rule that adds text at the cursor; a rule
+* that would rewrite the line (clear an empty list item, cycle a bullet)
+* is passed over for the next one.
+*/
+type EditRule = {
+	/**
+	* The key this rule answers.
+	*/
+	on: EditRuleTrigger;
+	/**
+	* Pattern searched in the line's text before the cursor.
+	*/
+	before?: string;
+	/**
+	* Pattern searched in the line's text after the cursor.
+	*/
+	after?: string;
+	/**
+	* Template inserted at the cursor; the cursor ends up after it.
+	*/
+	insert?: string;
+	/**
+	* Template that replaces the line's text before the cursor.
+	*/
+	replaceBefore?: string;
+	/**
+	* Template that replaces the line's text after the cursor.
+	*/
+	replaceAfter?: string;
+};
+/**
+* The key an [`EditRule`] answers: `"newline"` (Enter), `"indent"` (Tab) or
+* `"dedent"` (Shift+Tab).
+*/
+type EditRuleTrigger = "newline" | "indent" | "dedent";
+/**
 * Process resource limits for LSP servers
 */
 type ProcessLimitsPackConfig = {
@@ -1286,6 +1584,30 @@ type TerminalResult = {
 	splitId: number | null;
 };
 /**
+* A terminal's visible screen, returned by `getTerminalScreens`
+*/
+type TerminalScreen = {
+	/**
+	* The terminal's buffer (for `showBuffer`, `getBufferInfo`)
+	*/
+	bufferId: number;
+	/**
+	* The screen's lines, top to bottom, as plain text: rows a wrap
+	* continues are joined into one
+	*/
+	lines: Array<string>;
+	/**
+	* The terminal's backing file (in `getTerminalDir()`), or "" when it
+	* has none. A checkpoint leaves the screen there too, after the
+	* scrollback, until the next one replaces it.
+	*/
+	file: string;
+	/**
+	* The terminal's tab label (e.g. `claude`, `Terminal 1`)
+	*/
+	name: string;
+};
+/**
 * Options for `createWindowWithTerminal` — the atomic
 * "spawn a new editor session that hosts an agent terminal"
 * entry point used by Orchestrator. Bundles window creation,
@@ -1307,7 +1629,9 @@ type CreateWindowWithTerminalOptions = {
 	label: string;
 	/**
 	* Working directory for the spawned terminal. Defaults to
-	* `root` when omitted.
+	* `root` when omitted. It must be a folder that exists on this
+	* computer: when it is not, the call is rejected with a message
+	* naming it, and no window is created.
 	*/
 	cwd?: string;
 	/**
@@ -1333,6 +1657,26 @@ type CreateWindowWithTerminalOptions = {
 	* is a plain argv element — never interpolated into a shell string.
 	*/
 	resume?: Array<string>;
+	/**
+	* A path whose existence means `resume` has a conversation to rejoin —
+	* for Claude Code, the session's transcript. When the agent exits and
+	* the path is not there (it quit before the conversation began: a
+	* declined trust prompt, a failed start), the editor offers to *restart*
+	* it from `command` instead of a resume that could only fail. Checked on
+	* the window's own machine; a path component that is just an asterisk
+	* matches any directory at that level. Omitted, a resume is always
+	* offered.
+	*/
+	resumeRequires?: string;
+	/**
+	* Argv that starts the agent afresh, for when its conversation is not
+	* to be resumed: `terminal.resume_agents` is off, or another terminal
+	* in the workspace would rejoin the same "latest" conversation. It must
+	* not name a session `command` already used (`claude --session-id <id>`
+	* is refused once that conversation exists) nor replay the start
+	* prompt. Omitted, `command` is used.
+	*/
+	relaunch?: Array<string>;
 	/**
 	* Extra environment variables to set in the spawned
 	* terminal's child process, on top of the inherited/activated
@@ -1531,6 +1875,14 @@ type CreateTerminalOptions = {
 	* exception `createWindowWithTerminal` relies on.
 	*/
 	resume?: Array<string>;
+	/**
+	* See `CreateWindowWithTerminalOptions.resumeRequires`.
+	*/
+	resumeRequires?: string;
+	/**
+	* See `CreateWindowWithTerminalOptions.relaunch`.
+	*/
+	relaunch?: Array<string>;
 	/**
 	* When set, the host mints an unforgeable capability token bound
 	* to the TARGET window (the active window, or `windowId` when
@@ -1997,6 +2349,12 @@ type WidgetSpec = {
 	* letter the label does not contain, underlines nothing.
 	*/
 	mnemonic?: string | null;
+	/**
+	* Shown but not available: drawn dimmed, never focused, and a press
+	* or a key on it does nothing. For a choice the form cannot offer
+	* right now (a git worktree on a folder that is not a repository).
+	*/
+	disabled?: boolean;
 	key?: string | null;
 } | {
 	"kind": "number";
@@ -2084,6 +2442,14 @@ type WidgetSpec = {
 	* taller than its window. Defaults to `0`.
 	*/
 	scrollOffset: number;
+	/**
+	* What the closed dropdown shows while nothing is chosen
+	* (`selected_index` `-1`), e.g. `Choose an agent…`. It is not an
+	* option: the open list shows only `options`, and once a value is
+	* chosen the dropdown cannot step back to it. Empty = no
+	* placeholder; `selected_index` is then clamped into `options`.
+	*/
+	placeholder?: string;
 	key?: string | null;
 } | {
 	"kind": "radio";
@@ -3011,11 +3377,53 @@ type BackgroundProcessResult = {
 	exit_code: number;
 };
 /**
+* One piece of a buffer group's tab title, for `setBufferGroupTitle`.
+*/
+type BufferGroupTitleSegment = {
+	/**
+	* The text this piece of the title shows.
+	*/
+	text: string;
+	/**
+	* The panel this piece names, if any. While the file that panel shows
+	* has unsaved changes, the tab shows `*` right after this piece, as a
+	* file's own tab does after its name.
+	*/
+	panel?: string;
+};
+/**
 * Diff between current buffer content and last saved snapshot
 */
 type BufferSavedDiff = {
 	equal: boolean;
 	byte_ranges: Array<[number, number]>;
+};
+/**
+* Result of `compareBuffers`: the line diff of two buffers, measured in
+* their own bytes.
+*/
+type CompareResult = {
+	/**
+	* Hunks in increasing order; empty when the buffers are equal.
+	*/
+	hunks: Array<CompareHunk>;
+	/**
+	* Lines in each buffer, a final unterminated line included.
+	*/
+	leftLines: number;
+	rightLines: number;
+	/**
+	* Each buffer's length in bytes.
+	*/
+	leftLen: number;
+	rightLen: number;
+	/**
+	* Each buffer's content version when it was read. An edit since bumps
+	* it, so a caller about to edit from these offsets can tell they are
+	* stale.
+	*/
+	leftVersion: number;
+	rightVersion: number;
 };
 /**
 * Options for createVirtualBufferInExistingSplit
@@ -3296,6 +3704,20 @@ type DiffBaselineResult = {
 	hunks: Array<LineDiffHunk>;
 };
 /**
+* A plugin's edit rules for some languages; see `registerEditRules`.
+*/
+type EditRuleSet = {
+	/**
+	* Language ids the rules apply to, as `BufferInfo.language` reports
+	* them (e.g. `"markdown"`).
+	*/
+	languages: Array<string>;
+	/**
+	* The rules, tried in order; the first that applies wins.
+	*/
+	rules: Array<EditRule>;
+};
+/**
 * A single match from project-wide grep
 */
 type GrepMatch = {
@@ -3320,13 +3742,18 @@ type GrepMatch = {
 	*/
 	line: number;
 	/**
-	* 1-indexed column number
+	* 1-indexed byte column within the line
 	*/
 	column: number;
 	/**
-	* The matched line content (for display)
+	* The matched line, for display — on a long line only up to 4096 bytes
+	* of it on each side of the match
 	*/
 	context: string;
+	/**
+	* Where the match starts in `context`, in bytes
+	*/
+	contextOffset: number;
 };
 /**
 * Language configuration for language packs
@@ -3368,6 +3795,12 @@ type LanguagePackConfig = {
 	* Formatter configuration
 	*/
 	formatter: FormatterPackConfig | null;
+	/**
+	* Edit rules for Enter / Tab / Shift+Tab in this language: the
+	* language's `edit_rules` setting (see [`EditRule`]). A rule that does
+	* not compile is refused with an error naming it.
+	*/
+	editRules?: Array<EditRule>;
 };
 /**
 * One hunk from `computeLineDiff`: a maximal run of differing lines.
@@ -3602,6 +4035,35 @@ type VirtualBufferResult = {
 	*/
 	splitId: number | null;
 };
+/**
+* Styling for a byte range within a piece of injected text: a virtual
+* line's text, or the replacement text a conceal shows. Live diff uses it
+* to bold and underline the removed words on a deletion line; Markdown
+* compose uses it to keep the colours a renderer printed. Anything left
+* out keeps the text's own style.
+*/
+type VirtualLineTextOverlay = {
+	/**
+	* Inclusive byte offset within the text.
+	*/
+	start: number;
+	/**
+	* Exclusive byte offset within the text.
+	*/
+	end: number;
+	bold: boolean;
+	underline: boolean;
+	italic: boolean;
+	/**
+	* Foreground colour for the range. Either `[r, g, b]` or a named
+	* colour (`"Red"`, `"LightBlue"`, `"Indexed:N"`) or theme key.
+	*/
+	fg?: TokenColor;
+	/**
+	* Background colour for the range, in the same forms as `fg`.
+	*/
+	bg?: TokenColor;
+};
 type WindowPath = {
 	kind: "authority";
 	window: number;
@@ -3777,6 +4239,94 @@ interface ClipboardConfig {
 	*/
 type CursorStyle = "default" | "blinking_block" | "steady_block" | "blinking_bar" | "steady_bar" | "blinking_underline" | "steady_underline";
 	/**
+	* One rule: when its key is pressed and the cursor's line matches, the
+	* line is rewritten from templates instead of the key's normal edit.
+	*
+	* The same format serves a language's `edit_rules` setting
+	* (`languages.<id>.edit_rules` in config.json), a language pack's
+	* `editRules`, and `registerEditRules`. In config.json and a pack's
+	* manifest the keys are snake_case (`replace_before`, `replace_after`);
+	* the plugin API spells those two `replaceBefore` / `replaceAfter`.
+	*
+	* The line is split at the cursor into the text **before** it (from the
+	* line start) and the text **after** it (to the line end, without the line
+	* break). `before` and `after` are regular expressions searched in those
+	* two parts (Rust `regex` syntax: no look-around or back-references; use
+	* `^` and `$` to anchor). Both must match for the rule to apply; one left
+	* out matches anything. The result is
+	*
+	* ```text
+	* (replace_before ?? before) + (insert ?? "") + CURSOR + (replace_after ?? after)
+	* ```
+	*
+	* so `insert` adds text at the cursor and the `replace*` templates rewrite
+	* either part. At least one of the three must be given.
+	*
+	* Templates are literal text with these substitutions:
+	*
+	* - `$1`, `${1}`: a capture group of `before` by number (`$0` is its whole
+	*   match); after `$` every digit counts, as in search & replace (`$12` is
+	*   group 12; write `${1}2` for group 1 then `2`). `${name}`: a named
+	*   group of `before` or else of `after`. A group that did not take part
+	*   in the match is empty.
+	* - `${inc:REF}`: the capture (a `REF` as above, e.g. `${inc:2}`) as a
+	*   decimal number plus one, keeping zero-padding (`09` → `10`, `007` → `008`).
+	* - `${cycle:REF:a|b|c}`: the value after the capture's value in the
+	*   list, wrapping around (`b` → `c`, `c` → `a`). List the values in the
+	*   reverse order to step backwards.
+	* - `${indent}`: one indentation level of the buffer — a tab, or
+	*   `tab_size` spaces, per its `use_tabs` / `tab_size` settings.
+	* - `${dedent:REF}`: the capture with one indentation level taken off its
+	*   start: a leading tab, or `tab_size` leading spaces.
+	* - `$$`: a literal `$`.
+	* - `\n`: a line break (the two characters backslash and `n`; a real line
+	*   break works too), `\t`: a tab, `\r`: a carriage return, `\\`: a
+	*   backslash — the escapes search & replace takes. A backslash before
+	*   anything else is itself. A line break is written as the buffer's line
+	*   ending (`\n` or `\r\n`). In config.json the backslash is escaped
+	*   (`"insert": "\\n$1"`); the Settings UI shows and takes `\n` as is.
+	*
+	* When `${inc}`, `${cycle}` or `${dedent}` has nothing to work with (not a
+	* number, a value not in the list, less than a level of indentation), the
+	* rule does not apply and the next one is tried.
+	*
+	* Rules answer Enter, Tab and Shift+Tab, also when a plugin runs them
+	* with `executeAction`. The `insert_line_below` action (vi's `o`: line
+	* end, then Enter) takes only a rule that adds text at the cursor; a rule
+	* that would rewrite the line (clear an empty list item, cycle a bullet)
+	* is passed over for the next one.
+	*/
+type EditRule = {
+		/**
+		* The key this rule answers.
+		*/
+		on?: EditRuleTrigger;
+		/**
+		* Pattern searched in the line's text before the cursor.
+		*/
+		before?: string | null;
+		/**
+		* Pattern searched in the line's text after the cursor.
+		*/
+		after?: string | null;
+		/**
+		* Template inserted at the cursor; the cursor ends up after it.
+		*/
+		insert?: string | null;
+		/**
+		* Template that replaces the line's text before the cursor.
+		*/
+		replace_before?: string | null;
+		/**
+		* Template that replaces the line's text after the cursor.
+		*/
+		replace_after?: string | null;
+	};
+	/**
+	* The key a rule answers: Enter (`newline`), Tab (`indent`) or Shift+Tab (`dedent`).
+	*/
+type EditRuleTrigger = "newline" | "indent" | "dedent";
+	/**
 	* Editor behavior configuration
 	*/
 interface EditorConfig {
@@ -3903,6 +4453,14 @@ interface EditorConfig {
 		*/
 		show_tab_bar?: boolean;
 		/**
+		* Hide the tab bar while the window shows a single file: one pane
+		* holding one tab. It comes back as soon as a second tab or pane opens.
+		* Has no effect while the tab bar is turned off. Default: false
+		*
+		* Default: `false`
+		*/
+		auto_hide_tab_bar?: boolean;
+		/**
 		* Show the status bar at the bottom. Can be toggled at any time.
 		* Default: true
 		*
@@ -3947,8 +4505,9 @@ interface EditorConfig {
 		*/
 		show_tilde?: boolean;
 		/**
-		* Use Nerd Font icons in the UI (e.g. settings category icons). Only turn on
-		* if your terminal uses a Nerd Font, or icons show as `?` or boxes. Default: false
+		* Use Nerd Font icons in the UI (e.g. settings category icons, and the
+		* `chrome.nerd_font` glyphs a theme provides). Only turn on if your
+		* terminal uses a Nerd Font, or icons show as `?` or boxes. Default: false
 		*
 		* Default: `false`
 		*/
@@ -3976,7 +4535,9 @@ interface EditorConfig {
 		terminal_auto_title?: boolean;
 		/**
 		* Cursor shape: block, bar or underline, blinking or steady.
-		* Default: the terminal's own style.
+		* Default: the terminal's own style. With several cursors, all
+		* of them, the primary included, are drawn as steady blocks so they look
+		* alike: a terminal can draw only one cursor in this shape.
 		*
 		* Default: `"default"`
 		*/
@@ -4008,6 +4569,18 @@ interface EditorConfig {
 		* Default: `false`
 		*/
 		rainbow_indentation?: boolean;
+		/**
+		* Draw images in buffers with an external program that shows pictures
+		* in kitty (by default `kitten icat`): an image on a line of its own in
+		* Markdown compose view, and an image file opened as its picture. Off:
+		* no program is run, the Markdown line names the image, and image files
+		* open as their bytes. Images that programs in terminals show are not
+		* affected (`terminal.kitty_graphics`). Off by default: it runs a
+		* program on files a document points to. Default: false
+		*
+		* Default: `false`
+		*/
+		external_image_programs?: boolean;
 		/**
 		* Master switch for whitespace markers (·, →). When off, none are shown,
 		* whatever the settings below say. Default: true
@@ -4283,6 +4856,15 @@ interface EditorConfig {
 		*/
 		skip_session_restore_when_files_passed?: boolean;
 		/**
+		* In a terminal that can reopen its tabs' programs after it restarts
+		* (the OSC 7577 Program Resume protocol), tell it how to bring Fresh
+		* back: the same workspace, files or daemon. Has no effect in other
+		* terminals. Default: true
+		*
+		* Default: `true`
+		*/
+		resume_in_terminal?: boolean;
+		/**
 		* Files whose cursor, scroll and folds are never remembered, because other tools
 		* rewrite them. Plain names match exactly; `*`/`?` globs match the full path if they
 		* include folders, else the file name. Default: `["**\/.git/**"]` (e.g. `COMMIT_EDITMSG`)
@@ -4311,8 +4893,9 @@ interface EditorConfig {
 		*/
 		auto_recovery_save_interval_secs?: number;
 		/**
-		* How often (ms) to check open files for outside changes when auto-revert is
-		* on. Lower is faster but uses more CPU. Default: 2000
+		* How often (ms) to check open files for outside changes. A buffer is
+		* checked unless auto-revert is off for it ("Toggle Auto-Revert (Current
+		* Buffer)"). Lower is faster but uses more CPU. Default: 2000
 		*
 		* Default: `2000`
 		*/
@@ -4450,8 +5033,8 @@ interface FileBrowserConfig {
 	*/
 interface FileExplorerConfig {
 		/**
-		* Apply `.gitignore` rules. When off, ignored files are neither hidden nor
-		* grayed out. Default: true
+		* Apply `.gitignore` rules. When off, ignored files are always shown,
+		* still grayed out, without turning on Show Gitignored. Default: true
 		*
 		* Default: `true`
 		*/
@@ -4686,11 +5269,9 @@ interface LanguageConfig {
 		*/
 		comment_prefix?: string | null;
 		/**
-		* Auto-indent new lines.
-		*
-		* Default: `true`
+		* Auto-indent new lines. `null` uses `editor.auto_indent`.
 		*/
-		auto_indent?: boolean;
+		auto_indent?: boolean | null;
 		/**
 		* Auto-close brackets and quotes. `null` uses `editor.auto_close`.
 		*/
@@ -4766,6 +5347,18 @@ interface LanguageConfig {
 		* except plain text, where guides are off unless set to `true`.
 		*/
 		indentation_guide?: boolean | null;
+		/**
+		* What Enter, Tab and Shift+Tab do on lines that match. Rules are tried in
+		* order; the first that applies replaces the key's normal edit. `[]` turns
+		* a language's rules off (Markdown's list editing is its default). Each
+		* rule has `on` (`"newline"`, `"indent"` or `"dedent"`), optional regexes
+		* `before` / `after` (the line's text before / after the cursor), and
+		* templates `insert`, `replace_before`, `replace_after` using `$1`,
+		* `${inc:1}`, `${cycle:1:a|b|c}`, `${indent}`, `${dedent:1}`, `$$`, and
+		* `\n` for a line break. A rule that doesn't compile is skipped with a
+		* warning. Rules that plugins register are tried after these.
+		*/
+		edit_rules?: EditRule[];
 	}
 	/**
 	* Default line ending format for new files
@@ -4821,8 +5414,8 @@ interface LspServerConfig {
 		auto_start?: boolean;
 		/**
 		* Files or folders that mark the project root: the nearest folder above the
-		* file that contains one is used. Empty means `[".git"]`. With no match, the
-		* file's own folder is used.
+		* file that contains one is used. With no match, or no markers, the file's
+		* own folder is used. Left empty, a built-in server keeps its own markers.
 		*/
 		root_markers?: string[];
 		/**
@@ -4995,7 +5588,7 @@ interface SidebarConfig {
 interface StatusBarConfig {
 		/**
 		* Elements on the left side of the status bar.
-		* Default: ["{trust}", "{remote}", "{terminal_restart}", "{cursor}", "{diagnostics}", "{cursor_count}", "{messages}"]
+		* Default: ["{trust}", "{remote}", "{terminal_restart}", "{cursor}", "{diagnostics}", "{cursor_count}", "{search_nav}", "{messages}"]
 		*/
 		left?: StatusBarElement[];
 		/**
@@ -5017,8 +5610,9 @@ interface StatusBarConfig {
 	*/
 interface TerminalConfig {
 		/**
-		* Jump back to the live terminal when new output arrives while you're in
-		* scrollback (default: true).
+		* Return to the live terminal when new output arrives while your
+		* scrollback view is at its end (default: true). A view scrolled up into
+		* history keeps its place; scrolling back to the end resumes.
 		*
 		* Default: `true`
 		*/
@@ -5045,6 +5639,24 @@ interface TerminalConfig {
 		*/
 		resume_agents?: boolean;
 		/**
+		* Let programs in terminals say how to resume them (the OSC 7577
+		* Program Resume protocol, e.g. an editor reopening its session), and
+		* when restoring a workspace bring each terminal back running its
+		* program. The shell returns when the program quits. Off: terminals
+		* get no token and nothing is recorded or resumed. Default: true
+		*
+		* Default: `true`
+		*/
+		resume_programs?: boolean;
+		/**
+		* Also resume terminals' programs (see `resume_programs`) when Fresh
+		* runs as root. Off by default: a restore would start, as root, whatever
+		* a program asked for. Default: false
+		*
+		* Default: `false`
+		*/
+		resume_programs_as_root?: boolean;
+		/**
 		* Dragging in a terminal selects text for Ctrl+C, switching to scrollback
 		* (Ctrl+Space returns). A click only focuses. Default: true
 		*
@@ -5060,6 +5672,34 @@ interface TerminalConfig {
 		*/
 		mouse_forwarding?: TerminalMouseForwarding;
 		/**
+		* Let programs in the terminal show images with the kitty graphics
+		* protocol (`kitten icat`, yazi, timg, Neovim image plugins…). Off: their
+		* image commands are ignored and get no reply, so they fall back to
+		* text. Default: true
+		*
+		* Default: `true`
+		*/
+		kitty_graphics?: boolean;
+		/**
+		* Whether programs that ask if the terminal can show images are told it
+		* can. `auto` (default): only when images are drawn as real images (kitty
+		* graphics or sixel), so programs keep their own text rendering where
+		* Fresh could only draw half blocks. `always` / `never`. Images a program
+		* sends without asking are shown either way.
+		*
+		* Default: `"auto"`
+		*/
+		advertise_image_support?: TerminalImageAdvertising;
+		/**
+		* How images that programs show with the kitty graphics protocol are
+		* drawn. `auto` (default) picks by terminal: kitty graphics in kitty,
+		* Ghostty and WezTerm, sixel in foot, Windows Terminal, iTerm2 and
+		* Konsole, half blocks elsewhere.
+		*
+		* Default: `"auto"`
+		*/
+		graphics?: TerminalGraphics;
+		/**
 		* Close a shell's tab (and its pane, if it was the only tab) when the
 		* shell exits (`exit`, Ctrl+D) instead of keeping it as read-only
 		* scrollback. Terminals running a command (agents, plugins) are kept.
@@ -5067,9 +5707,32 @@ interface TerminalConfig {
 		* Default: `false`
 		*/
 		close_on_exit?: boolean;
+		/**
+		* When the system clipboard holds no text (an image, or nothing), terminal
+		* paste sends Ctrl+V to the program instead of your last yank, so an agent
+		* CLI can read an image from the clipboard itself. Turn off to paste the
+		* yank as before. Default: true
+		*
+		* Default: `true`
+		*/
+		pass_ctrl_v_without_text?: boolean;
 	}
 	/**
+	* How terminal programs' images are drawn.
+	*
+	* Default: `"auto"`
+	*/
+type TerminalGraphics = "auto" | "kitty" | "sixel" | "half_blocks";
+	/**
+	* Whether programs asking for image support are told the terminal has it.
+	*
+	* Default: `"auto"`
+	*/
+type TerminalImageAdvertising = "auto" | "always" | "never";
+	/**
 	* When programs in the terminal get mouse events.
+	*
+	* Default: `"requested"`
 	*/
 type TerminalMouseForwarding = "requested" | "alt_screen";
 	/**
@@ -5118,6 +5781,13 @@ interface EditorAPI {
 	*/
 	apiVersion(): number;
 	/**
+	* The latest release's notes — its version and one short line per
+	* change — compiled in from the changelog when the editor was built.
+	* `null` for a build made without the changelog. The welcome screen
+	* lists them as "What's new".
+	*/
+	releaseNotes(): ReleaseNotes | null;
+	/**
 	* The name of the plugin this `editor` handle belongs to. Used by the
 	* M3 plugin-API plane (`exportPluginApi` tags the exporter). Plugin
 	* authors generally don't call this directly.
@@ -5161,8 +5831,16 @@ interface EditorAPI {
 	hasActiveSearch(): boolean;
 	/**
 	* List all open buffers - returns array of BufferInfo objects
+	* 
+	* @param windowId - List this window's buffers (from `listWindows()`)
+	* instead of the active window's. A buffer of a window not on screen
+	* is in no split, so its `view_mode`, `splits` and the like describe
+	* nothing visible. An unknown window has none. Such a buffer's id works
+	* with `searchBuffer`, and with `showBuffer` once its window is active;
+	* `getBufferInfo` and the other buffer reads answer for the active
+	* window's buffers only.
 	*/
-	listBuffers(): BufferInfo[];
+	listBuffers(windowId?: number): BufferInfo[];
 	/**
 	* List all available grammars with source info - returns array of GrammarInfo objects
 	* Grammars come from all sources: built-in, user-installed, language packs,
@@ -5322,6 +6000,15 @@ interface EditorAPI {
 	*/
 	setStatusBarValue(bufferId: number, tokenName: string, value: string): boolean;
 	/**
+	* Publish a named value for web UI skins. A skin's `furniture.html` shows
+	* it with `data-bind="<plugin name>:<name>"` (as text), or as a CSS custom
+	* property with `data-bind-var="--prop:<plugin name>:<name>"` (numbers stay
+	* unitless, for gauges and bars). Values are editor-wide, not persisted,
+	* and dropped when the plugin unloads; an empty `value` removes one.
+	* Publishing the same value again costs no redraw.
+	*/
+	setSkinValue(name: string, value: string): boolean;
+	/**
 	* Translate a string - reads plugin name from __pluginName__ global
 	* Args is optional - can be omitted, undefined, null, or an object
 	*/
@@ -5461,6 +6148,45 @@ interface EditorAPI {
 	* Get diff between buffer content and last saved version
 	*/
 	getBufferSavedDiff(bufferId: number): BufferSavedDiff | null;
+	/**
+	* Register edit rules: what Enter, Tab and Shift+Tab do to the cursor's
+	* line in buffers of some languages, given as data that the editor
+	* applies itself, synchronously, as part of the key's own edit.
+	* 
+	* Each key first offers every cursor (without a selection, alone on its
+	* line) to the rules for the buffer's language; the first rule that
+	* applies rewrites the line, and a cursor no rule takes gets the key's
+	* normal behaviour. The edit is one undo step with the rest of the key,
+	* it lands before the next key is read, and it applies whatever keymap
+	* sent the key — vi's insert mode included. Tab with a selection always
+	* indents the selected lines. See `EditRule` for the rule format.
+	* 
+	* Rules that never change belong in the language's config instead (its
+	* `edit_rules` setting, or `editRules` in a language pack). A buffer's
+	* configured rules are tried first, then the sets plugins registered,
+	* in registration order.
+	* 
+	* Registering the same `id` again replaces that set. A plugin's rules
+	* are dropped when it is unloaded, reloaded or disabled. Throws when the
+	* set is malformed (a bad pattern, an unknown template function, a
+	* capture the patterns do not have), naming the rule.
+	* 
+	* @param id - This plugin's name for the set
+	* @param rules - The languages and the rules
+	* 
+	* @example
+	* // Continue `#` comments on Enter in shell scripts and Python.
+	* editor.registerEditRules("comments", {
+	*   languages: ["bash", "python"],
+	*   rules: [{ on: "newline", before: "^([ \\t]*# ?)\\S", insert: "\n$1" }],
+	* });
+	*/
+	registerEditRules(id: string, rules: EditRuleSet): boolean;
+	/**
+	* Drop this plugin's edit rule set `id` (see `registerEditRules`).
+	* Returns whether the plugin had registered one under that id.
+	*/
+	unregisterEditRules(id: string): boolean;
 	/**
 	* Insert text at a byte position in a buffer.
 	* 
@@ -5714,6 +6440,29 @@ interface EditorAPI {
 	* as startup pages.
 	*/
 	fileLaunch(): boolean;
+	/**
+	* Whether the launch opened piped standard input (`cmd | fresh`,
+	* `fresh -`). The piped content is what such a launch is about, so,
+	* as for `fileLaunch()`, plugins leave out startup pages; the session
+	* is still restored.
+	*/
+	stdinLaunch(): boolean;
+	/**
+	* The two files of a `fresh --diff LEFT RIGHT` launch, as absolute paths
+	* `[left, right]`; empty for any other launch. The editor doesn't open
+	* them: the plugin that reads this at `ready` does (the bundled
+	* `compare_files` plugin, into the panels of one tab, with a
+	* buffer-group `path` leaf).
+	*/
+	diffLaunch(): string[];
+	/**
+	* Tell the editor the files of a `fresh --diff` launch are on screen, or
+	* that they won't be (the comparison failed). Until then, or for at most
+	* a few seconds, the editor draws nothing, so the launch doesn't flash
+	* the empty editor it starts with. Call it once the view is complete,
+	* decorations and all, from the plugin that read `diffLaunch()`.
+	*/
+	diffLaunchShown(): boolean;
 	/**
 	* Whether the left dock slot is open: a panel is in it, or the host is
 	* holding the column for one its manifest declared. The plugin that
@@ -6077,6 +6826,31 @@ interface EditorAPI {
 		description?: string;
 	}): string[];
 	/**
+	* Declare a map config field: named entries, each a small record of
+	* typed fields (e.g. a command and its arguments per language).
+	* 
+	* `value` names each entry's fields and their types — `"string"`,
+	* `"string[]"`, `"boolean"`, `"integer"` or `"number"`, or
+	* `{ type, description }` to describe one. `displayField` picks the
+	* field a row shows next to its key. The Settings UI renders the map
+	* with a row per entry and an add/edit dialog holding the fields, in
+	* the order `value` declares them, each field's `description` shown
+	* as its help.
+	* 
+	* Throws if an option is unknown, a field type is not one of those, or
+	* `default` is not a map of entries whose fields match `value`.
+	* Returns the current value (user-set if present, otherwise `default`).
+	*/
+	defineConfigMap(name: string, options: {
+		default: Record<string, Record<string, unknown>>;
+		value: Record<string, "string" | "string[]" | "boolean" | "integer" | "number" | {
+			type: "string" | "string[]" | "boolean" | "integer" | "number";
+			description?: string;
+		}>;
+		displayField?: string;
+		description?: string;
+	}): Record<string, Record<string, unknown>>;
+	/**
 	* Get the calling plugin's settings as a JS object.
 	* 
 	* Returns the merged value at `config.plugins.<plugin_name>.settings`.
@@ -6183,10 +6957,12 @@ interface EditorAPI {
 	/**
 	* Directory holding terminal scrollback backing files for the current
 	* working directory. Each project root / worktree has its own subdir, so
-	* Universal Search's terminal scope can stay scoped to the active
-	* project rather than spanning every project's terminals.
+	* Universal Search's terminal scope can stay scoped to one project.
+	* 
+	* @param windowId - The directory of this window's root instead (from
+	* `listWindows()`); `""` for an unknown window.
 	*/
-	getTerminalDir(): string;
+	getTerminalDir(windowId?: number): string;
 	/**
 	* Per-working-directory data root for plugin state scoped to the current
 	* project root / worktree (`<data_dir>/workdirs/<encoded-cwd>/`). Use
@@ -6212,6 +6988,25 @@ interface EditorAPI {
 	* "my-custom-theme")
 	*/
 	applyTheme(themeName: string): boolean;
+	/**
+	* Render the whole editor with a theme that has not been saved.
+	* 
+	* `json` is a theme file's contents. It is loaded the way a theme file
+	* is — `extends`, fallbacks, the `chrome` options — and becomes the
+	* running theme, without touching disk or config. The next
+	* `applyTheme` (or `reloadAndApplyTheme`) replaces it. Invalid JSON
+	* leaves the running theme as it was and reports why in the status bar.
+	* 
+	* @param json - The theme, as theme-file JSON
+	*/
+	previewTheme(json: string): boolean;
+	/**
+	* End the live preview `previewTheme` began: the theme that was running
+	* before it comes back, exactly as it was — no name is looked up and
+	* config is not touched. Does nothing when no preview is running, or
+	* after `applyTheme` has chosen a theme since.
+	*/
+	endThemePreview(): boolean;
 	/**
 	* Override theme colors in-memory for the running session. `overrides`
 	* is a JS object mapping `"section.field"` keys (same namespace as
@@ -6254,6 +7049,13 @@ interface EditorAPI {
 	* Get theme data (JSON) by name from the in-memory cache
 	*/
 	getThemeData(name: string): unknown;
+	/**
+	* The built-in file-type icons a theme's `file_icons` section
+	* overrides, in that section's shape: `{by_name, by_extension, default,
+	* folder, folder_open}`, each icon `{glyph, color: [r, g, b]}` (a
+	* folder's color is `null`: it takes `ui.file_explorer_directory_fg`).
+	*/
+	getBuiltinFileIcons(): unknown;
 	/**
 	* Save a theme file to the user themes directory, returns the saved path
 	*/
@@ -6571,8 +7373,14 @@ interface EditorAPI {
 	* the buffer in compose view; every other pane shows the text as is.
 	* Pass `null` for `activation` and the scope to leave the conceal
 	* always active.
+	* 
+	* `replacementOverlays` styles parts of `replacement`: an array of
+	* `{ start, end, fg?, bg?, bold?, italic?, underline? }`, where `start`
+	* and `end` are byte offsets into `replacement` and `fg`/`bg` take an
+	* `[r, g, b]` array or a color name (`"Red"`, `"LightBlue"`,
+	* `"Indexed:208"`). Text no range covers is drawn as before.
 	*/
-	addConceal(bufferId: number, namespace: string, start: number, end: number, replacement: string | null, activation?: string | null, scopeStart?: number | null, scopeEnd?: number | null, composeOnly?: boolean): boolean;
+	addConceal(bufferId: number, namespace: string, start: number, end: number, replacement: string | null, activation?: string | null, scopeStart?: number | null, scopeEnd?: number | null, composeOnly?: boolean, replacementOverlays?: VirtualLineTextOverlay[] | null): boolean;
 	/**
 	* Clear all conceal ranges in a namespace
 	*/
@@ -6785,6 +7593,10 @@ interface EditorAPI {
 	*     `fg`/`bg`. Falls back to the theme's line-number fg.
 	*   * `composeOnly` — `true` draws the line only in a pane showing the
 	*     buffer in compose view, and hides it in every other pane.
+	*   * `textOverlays` — styles parts of `text`: an array of
+	*     `{ start, end, fg?, bg?, bold?, italic?, underline? }` with byte
+	*     offsets into `text`; `fg`/`bg` take an `[r, g, b]` array or a
+	*     color name (`"Red"`, `"LightBlue"`, `"Indexed:208"`).
 	* 
 	* @param position - Byte position to anchor the virtual line to
 	* @param above - Whether to insert above (true) or below (false) the line
@@ -6793,6 +7605,69 @@ interface EditorAPI {
 	* (higher comes later)
 	*/
 	addVirtualLine(bufferId: number, position: number, text: string, options: Record<string, unknown>, above: boolean, namespace: string, priority: number): boolean;
+	/**
+	* Run a program that draws a picture with the kitty graphics protocol
+	* (`kitten icat`, `chafa -f kitty`, `timg`) and keep the picture, to
+	* show in a buffer with `placeProgramImage`.
+	* 
+	* The program runs on this computer in a terminal no pane shows,
+	* `cols` × `rows` cells at the cell size of the terminal Fresh runs in;
+	* it is told that terminal shows kitty graphics, as a Fresh terminal
+	* tells it. Resolves once it exits with a handle to the picture and its
+	* size in cells, which is at most `cols` × `rows` (`kitten icat --place
+	* {cols}x{rows}@0x0` fits a picture in it). Rejects with why nothing was
+	* drawn: the program could not be started (not installed, or refused in
+	* an untrusted workspace), it took over 10 seconds, or it drew no image
+	* (its output, usually its own error, is the message). Handles of
+	* pictures are kept until `releaseProgramImage` lets them go (or, for a
+	* plugin that never does, until many newer ones push them out).
+	* 
+	* @param command - The program, found on PATH
+	* @param args - Its arguments
+	* @param cols - Columns of room for the picture
+	* @param rows - Rows of room for the picture
+	*/
+	captureProgramImage(command: string, args: string[], cols: number, rows: number): Promise<{
+		handle: number;
+		cols: number;
+		rows: number;
+	}>;
+	/**
+	* Let go of a handle from `captureProgramImage` once it will not be
+	* placed again. A picture already shown with it stays shown. Handles not
+	* let go are kept until many newer ones push the least recently used
+	* out, after which placing them shows nothing.
+	* 
+	* @param handle - The handle `captureProgramImage` resolved with
+	*/
+	releaseProgramImage(handle: number): boolean;
+	/**
+	* Show a picture from `captureProgramImage` in a buffer, under the line
+	* holding `position`, at the column the buffer's text starts — or in
+	* the line's place, from its own row on, with `overLine`.
+	* 
+	* Adds as many blank virtual lines below that line as the picture needs
+	* rows (one fewer when it starts on the line's row, and at least one),
+	* in `namespace`, and draws the picture over them; it moves
+	* with them as the buffer is edited, and goes when they are cleared
+	* (`clearVirtualTextNamespace`, `clearVirtualLinesInRange`). It is drawn
+	* as kitty graphics, sixel or colored half blocks, whichever the
+	* terminal Fresh runs in can show, and cut where popups cover it.
+	* A handle that was let go shows nothing.
+	* 
+	* @param position - A byte position in the line the picture goes under
+	* @param handle - The handle `captureProgramImage` resolved with
+	* @param namespace - The namespace of the virtual lines it is drawn on
+	* @param composeOnly - Show it only in panes showing the buffer in
+	* compose view, as `addVirtualLine`'s option of the same name does
+	* @param overLine - Start the picture on the line's own row, as an image
+	* takes its line's place in a rendered document; hide the line's text
+	* (with a conceal) so it doesn't show through. The picture steps aside
+	* while a pane's cursor is on the line (or at the start of the next),
+	* as an `unless-cursor-in` conceal does, so the line can be edited.
+	* Omitted: under the line
+	*/
+	placeProgramImage(bufferId: number, position: number, handle: number, namespace: string, composeOnly: boolean, overLine?: boolean): boolean;
 	/**
 	* Show a prompt and wait for user input (async)
 	* Returns the user input or null if cancelled
@@ -6985,14 +7860,24 @@ interface EditorAPI {
 	* ], true);
 	* ```
 	* 
+	* `holdKeys` makes keystrokes in this mode wait for one another: a key
+	* that arrives while the handler of the previous one is still running
+	* is held until it settles (at most 2 s), so it is read in whatever
+	* mode that handler switched to. Set it for modal editing (vi's `d`
+	* then `w`), where a key changes how the next one reads; leave it off
+	* otherwise, since a slow handler then delays typing.
+	* 
 	* @param name - Mode name (e.g., "diagnostics-list")
 	* @param bindingsArr - Array of [key_string, command_name] pairs
 	* @param readOnly - Whether buffers in this mode are read-only
+	* @param allowTextInput - Whether unbound characters reach the plugin as `mode_text_input`
+	* @param inheritNormalBindings - Whether unbound keys fall through to the Normal bindings
+	* @param holdKeys - Whether a key waits for the previous key's handler to settle
 	*/
-	defineMode(name: string, bindingsArr: string[][], readOnly?: boolean, allowTextInput?: boolean, inheritNormalBindings?: boolean): boolean;
+	defineMode(name: string, bindingsArr: string[][], readOnly?: boolean, allowTextInput?: boolean, inheritNormalBindings?: boolean, holdKeys?: boolean): boolean;
 	/**
 	* Set the active window's editor mode — a plugin mode scoped to that
-	* window, such as `markdown-source`. It outranks the editor-wide input
+	* window, such as flash's label mode. It outranks the editor-wide input
 	* mode in that window and is invisible in every other. `null` clears
 	* it. A modal-editing personality that should apply everywhere (vi)
 	* belongs in `setInputMode` instead.
@@ -7504,7 +8389,8 @@ interface EditorAPI {
 	*/
 	getGlobalState(key: string): unknown;
 	/**
-	* Set per-session state on the **active** session. Same
+	* Set per-session state on the **active** session, or on the window
+	* `windowId` names. Same
 	* shape as `setGlobalState` (`getWindowState` returns the new value
 	* straight away; null/undefined deletes), but the state belongs to
 	* the active session and swaps with the rest of session state on
@@ -7515,8 +8401,12 @@ interface EditorAPI {
 	* 
 	* The state is per plugin. It follows the session across saves and
 	* restores instead of applying globally.
+	* 
+	* @param windowId - Write to this window (from `listWindows()` or
+	* `createWindowWithTerminal`) instead of the active one. A window just
+	* created in the background is not the active one, so tag it by id.
 	*/
-	setWindowState(key: string, value: unknown): boolean;
+	setWindowState(key: string, value: unknown, windowId?: number | null): boolean;
 	/**
 	* Get per-session state from the **active** session.
 	* `undefined` if missing.
@@ -7597,6 +8487,72 @@ interface EditorAPI {
 	* the type (for example a misspelled field name) make the call throw.
 	*/
 	addMenuItem(opts: AddMenuItemOptions): boolean;
+	/**
+	* Add an item to the file explorer's right-click menu. It is offered
+	* when a single entry of `scope`'s kind is selected (never on the
+	* project root), after the editor's own items, in the order plugins
+	* added them.
+	* 
+	* Choosing it calls `handler` with a `FileExplorerMenuTarget`: the
+	* entry's kind and its `WindowPath`, which the file APIs and
+	* `openInSystemApp` take as is. Items are dropped when the plugin is
+	* unloaded.
+	* 
+	* The options are checked when the call is made; options that don't
+	* match the type (for example a misspelled field name or an unknown
+	* `scope`) make the call throw, as does a `handler` name another plugin
+	* has already registered (with a menu item, `registerCommand` or a
+	* timer). Returns whether the item was sent to the editor.
+	* 
+	* @param opts - The item
+	* 
+	* @example
+	* registerHandler("myPluginReveal", (target: FileExplorerMenuTarget) => {
+	*   editor.setStatus(target.path.value);
+	* });
+	* editor.addFileExplorerMenuItem({
+	*   label: editor.t("menu.reveal"),
+	*   scope: "file",
+	*   handler: "myPluginReveal",
+	* });
+	*/
+	addFileExplorerMenuItem(opts: FileExplorerMenuItemOptions): boolean;
+	/**
+	* Add an item to the tabs' right-click menu. It is offered on the tabs
+	* `scope` names, after the editor's own items, in the order plugins
+	* added them.
+	* 
+	* Choosing it calls `handler` with a `TabMenuTarget`: the tab's window,
+	* split and buffer, and the `WindowPath` of the file it shows. Items are
+	* dropped when the plugin is unloaded.
+	* 
+	* The options are checked when the call is made; options that don't
+	* match the type make the call throw, as does a `handler` name another
+	* plugin has already registered (with a menu item, `registerCommand` or
+	* a timer). Returns whether the item was sent to the editor.
+	* 
+	* @param opts - The item
+	*/
+	addTabMenuItem(opts: TabMenuItemOptions): boolean;
+	/**
+	* Open a file in the app this computer uses for its type, as a file
+	* manager's double click would: an image viewer for a picture, a PDF
+	* reader for a PDF. The editor carries on meanwhile. Resolves once the
+	* system's launcher has finished, with `{ kind: "failed" }` if it could
+	* not open the file; a launcher that stays until its app closes keeps
+	* the promise pending until then.
+	* 
+	* Only for files on this computer: a `LocalPath`, or a path of a
+	* window whose files are here (a local window, or a container's, which
+	* shares this computer's files). A path of a window on another machine
+	* opens nothing and resolves with `{ kind: "notLocal" }`; such a window
+	* has a `remote` entry in `listWindows()`.
+	* 
+	* @param path - The file: a `WindowPath` (as a file explorer or tab
+	* menu item's handler receives), an absolute `LocalPath`, or a path of
+	* the active window, relative to its folder or absolute
+	*/
+	openInSystemApp(path: string | LocalPath | WindowPath | AuthorityPath): Promise<OpenInSystemAppResult>;
 	/**
 	* Contribute (or replace, or clear) menu rows for the LSP-Servers
 	* popup. Pass an empty `items` to clear this plugin's slice for
@@ -7717,6 +8673,23 @@ interface EditorAPI {
 	* back to the global bindings.
 	*/
 	setBufferMode(bufferId: number, mode: string): boolean;
+	/**
+	* Set the title a buffer group's tab shows, as a list of segments.
+	* 
+	* The tab shows the segments' text one after another. A segment that
+	* names a panel stands for the file that panel shows: while that file
+	* has unsaved changes, the tab shows `*` right after the segment, as a
+	* file's own tab does after its name. So a group comparing two files
+	* can say which of them is unsaved, rather than marking the whole tab.
+	* 
+	* Replaces the name the group was created with. Returns `false` only
+	* if the command could not be sent; an unknown group or panel is
+	* ignored (an unknown panel's segment shows its text, never a `*`).
+	* 
+	* @param groupId - The group, as `createBufferGroup` returned it
+	* @param segments - The title's pieces, in order
+	*/
+	setBufferGroupTitle(groupId: number, segments: BufferGroupTitleSegment[]): boolean;
 	/**
 	* Show or hide one panel of a buffer group, without tearing the
 	* group down.
@@ -7892,7 +8865,10 @@ interface EditorAPI {
 	* focus; `arg` unused — the width is the editor's), "dock_width"
 	* (`arg` = width in columns; sticks like a drag, across resizes and
 	* launches), "center", "focus", "blur", "fullscreen" (`arg != 0` makes
-	* a centered panel cover the whole frame over the dock), "sidebar"
+	* a centered panel cover the whole frame over the dock), "fill" (`arg != 0`
+	* makes a centered panel `heightPct` tall instead of as tall as its
+	* rows, so a list or tree with `visibleRows` omitted has a height to
+	* fill — in a box that hugs its rows it draws nothing), "sidebar"
 	* (`arg` = requested rows; re-anchors the panel as a sidebar section
 	* under the file explorer — "dock" / "center" re-anchor it back out),
 	* "sidebar_rows" (`arg` = requested rows for a section; a divider the
@@ -7926,6 +8902,13 @@ interface EditorAPI {
 	* directly into the named file instead of buffering it. The
 	* resolved `SpawnResult.stdout` is empty in that case; the bytes
 	* land on disk for `openFile` to pick up as a file-backed buffer.
+	* 
+	* @deprecated Run commands on a machine instead: `editor.runOnTarget`
+	* for the active window, or `run` on the machine
+	* `editor.openMachine({ kind: "window", window })` returns for any
+	* window, so the command runs where that window's files are. Both take
+	* the same arguments, return the same killable handle, and resolve with
+	* `{ code, stdout, stderr }`. `spawnHostProcess` runs on this computer.
 	*/
 	spawnProcess(command: string, args: string[], cwd?: string, stdoutTo?: string): ProcessHandle<SpawnResult>;
 	/**
@@ -7934,7 +8917,9 @@ interface EditorAPI {
 	* Intended for plugin internals that must run host-side work
 	* (e.g. `devcontainer up`) before installing an authority that
 	* would otherwise route the spawn elsewhere. Same calling shape
-	* as `spawnProcess`.
+	* as `spawnProcess`. With no `cwd`, it runs in the active window's
+	* folder — or, when that folder no longer exists, in the folder
+	* the editor itself was started in.
 	*/
 	spawnHostProcess(command: string, args: string[], cwd?: string): ProcessHandle<SpawnResult>;
 	/**
@@ -8068,6 +9053,32 @@ interface EditorAPI {
 	* `DiffBaselineResult` whose `revision` is 0.
 	*/
 	diffBaselinePair(oldBaselineId: number, newBaselineId: number): Promise<DiffBaselineResult>;
+	/**
+	* Line diff of two live buffers, measured in their own bytes (async):
+	* each hunk's byte range on both sides, each changed line's text
+	* range, and the part of a paired line that differs from its
+	* counterpart. The texts never cross into the plugin — use this
+	* instead of `getBufferText` + `computeLineDiff` when the offsets will
+	* be used to decorate or edit the buffers.
+	* 
+	* Rejects when either buffer is binary or in large-file mode.
+	*/
+	compareBuffers(leftId: number, rightId: number): Promise<CompareResult>;
+	/**
+	* Replace the bytes `start..end` of a buffer with `text`, as one edit
+	* and one undo step (async). Resolves `true` once applied; `false`,
+	* leaving the buffer as it was, when it is read-only or binary or the
+	* range is outside it.
+	* 
+	* `expectedVersion` (a `leftVersion` / `rightVersion` from
+	* `compareBuffers`) makes the edit conditional: if the buffer has
+	* changed since, the offsets may name other text, so nothing is done
+	* and it resolves `false`.
+	* 
+	* `deleteRange` followed by `insertText` is two edits, so undoing it
+	* stops half way.
+	*/
+	replaceRange(bufferId: number, start: number, end: number, text: string, expectedVersion?: number): Promise<boolean>;
 	/**
 	* Fetch baseline lines for `(startLine, count)` ranges in one
 	* batched call (async). Lines come back without trailing newlines,
@@ -8204,7 +9215,8 @@ interface EditorAPI {
 	* Begin a streaming project-wide search and return a `SearchHandle`.
 	* The producer (host) writes matches at full speed into shared state;
 	* the consumer drains via `handle.take()` at its own cadence. Call
-	* `handle.cancel()` to abort. Searches the same files as `grepProject`.
+	* `handle.cancel()` to abort. Searches the same files as `grepProject`,
+	* or with `bufferId` only that buffer, as it is.
 	*/
 	beginSearch(pattern: string, opts?: {
 		fixedString?: boolean;
@@ -8213,7 +9225,26 @@ interface EditorAPI {
 		wholeWords?: boolean;
 		sourceBufferId?: number;
 		fileGlob?: string;
+		bufferId?: number;
 	}): SearchHandle;
+	/**
+	* Search one buffer as it is now, unsaved edits included, with the
+	* editor's own search — the one Ctrl+F and `beginSearch` use. Resolves
+	* with its matches in order: each with its byte offset and length, its
+	* 1-based line and byte column, and the text of its line. `bufferId` 0
+	* is the active buffer; a buffer of any window (`listBuffers(windowId)`)
+	* can be searched. Every match is found unless `maxResults` is
+	* given; `fixedString` and `caseSensitive` default to true. `cancel()`
+	* stops it, resolving with no matches.
+	*/
+	searchBuffer(bufferId: number, pattern: string, opts?: {
+		fixedString?: boolean;
+		caseSensitive?: boolean;
+		wholeWords?: boolean;
+		maxResults?: number;
+	}): Promise<GrepMatch[]> & {
+		cancel(): void;
+	};
 	/**
 	* Replace matches in a file's buffer (async)
 	* Opens the file if not already in a buffer, applies edits via the buffer model,
@@ -8309,6 +9340,15 @@ interface EditorAPI {
 	* example while it shuts down).
 	*/
 	setWindowPreparing(id: number, message: string, label: string | null, failed: boolean, done: boolean): boolean;
+	/**
+	* The visible screen of each terminal open in a window, read from
+	* memory: a terminal's backing file (in `getTerminalDir()`) holds only
+	* the lines that have scrolled off it.
+	* 
+	* @param windowId - The window (from `listWindows()`); defaults to the
+	* active one. An unknown window has no terminals.
+	*/
+	getTerminalScreens(windowId?: number): Promise<TerminalScreen[]>;
 	/**
 	* Send input data to a terminal
 	* 
@@ -8421,7 +9461,13 @@ interface FreshMachine {
 		path: string;
 		maxBytes: number;
 	}[]): Promise<FilePrefix[]>;
-	run(program: string, args?: string[], cwd?: string): Promise<CommandResult>;
+	/** Run a command here, without a shell. `stdoutTo` streams stdout into
+	*  that file instead (`stdout` then resolves empty; this computer only).
+	*  Never rejects: a command that could not be started, or a machine that
+	*  is closed or whose window has closed, resolves with `code` -1 and the
+	*  reason in `stderr`. `kill()` stops it here, on an SSH host or in a
+	*  Kubernetes pod; in a container it runs to completion. */
+	run(program: string, args?: string[], cwd?: string, stdoutTo?: string): ProcessHandle<CommandResult>;
 	/** Environment variables, for the names that are set. A remote machine is
 	*  asked with `printenv`; never this computer's values for another machine. */
 	env(names: string[]): Promise<Record<string, string>>;
@@ -8466,9 +9512,11 @@ interface CommandResult {
 /** Bare shapes bound to machine 0, the active window's own authority. */
 interface EditorAPI {
 	/** Open a machine to read without attaching it to a window.
-	*  `{ kind: "window", window?: number }` borrows a window's own authority.
+	*  `{ kind: "window", window?: number }` borrows a window's own authority
+	*  (the active window's when `window` is omitted): `run` on it runs where
+	*  that window's files are, whichever window is active.
 	*  `{ kind: "ssh" | "kubectl-exec", ... }` connects to a machine nothing is
-	*  attached to; it is read-only, so `run` rejects. Anything else is an
+	*  attached to; it is read-only, so `run` resolves with `code` -1. Anything else is an
 	*  `AuthorityPayload`, as `setAuthority` takes. */
 	openMachine(spec: {
 		kind: "window";
@@ -8479,8 +9527,15 @@ interface EditorAPI {
 		path: string;
 		maxBytes: number;
 	}[]): Promise<FilePrefix[]>;
-	/** Unlike `spawnHostProcess`, a remote authority runs the command there. */
-	runOnTarget(program: string, args?: string[], cwd?: string): Promise<CommandResult>;
+	/** Run a command on the active window's machine, without a shell: a remote
+	*  window runs it there, unlike `spawnHostProcess`. For another window, use
+	*  `run` on the machine `openMachine({ kind: "window", window })` returns.
+	*  `stdoutTo` streams stdout into that file instead (`stdout` then resolves
+	*  empty). Resolves with a non-zero `code` rather than rejecting, and with
+	*  `code` -1 (the reason in `stderr`) when the command could not be
+	*  started; `kill()` stops it, as `run` says. The replacement for
+	*  `spawnProcess`. */
+	runOnTarget(program: string, args?: string[], cwd?: string, stdoutTo?: string): ProcessHandle<CommandResult>;
 	machineEnv(names: string[]): Promise<Record<string, string>>;
 }
 /**
@@ -8666,10 +9721,19 @@ interface HookEventMap {
 		lines_removed: number;
 	};
 	/**
-	* Fired after any edit changes a buffer's content — including the bulk
-	* edits (multi-cursor typing, a whole-buffer replace, and the undo or redo
-	* of either) that fire no `after_insert` / `after_delete`. Carries no
-	* positions: it says the buffer changed, so re-read it.
+	* Fired after any edit changes a buffer's content, whoever made it —
+	* typing, a bulk edit (multi-cursor typing, a replace, the undo or redo of
+	* either) that fires no `after_insert` / `after_delete`, an LSP code action
+	* or rename, your own `insertText` / `replaceRange` / `replaceInBuffer`,
+	* the on-save formatter.
+	*
+	* Carries no positions: it says the buffer changed, so re-read it. It is
+	* coalesced — a buffer edited several times before the editor next looks is
+	* reported once — so treat it as "something changed" and never as a count
+	* of edits.
+	*
+	* Your own edits are included, so a handler that edits the buffer it was
+	* told about is called again. Guard it with a flag of your own.
 	*/
 	buffer_modified: {
 		buffer_id: number;
@@ -8987,6 +10051,14 @@ interface HookEventMap {
 	window_closed: {
 		id: number;
 	};
+	/**
+	* The user typed into a window's content: a key that reached one of its
+	* buffers or its terminal, not the chrome around them. Switching to a
+	* window does not fire it. At most once per window per half-minute.
+	*/
+	window_interaction: {
+		window_id: number;
+	};
 	/** The active window changed, once the switch has finished. */
 	active_window_changed: {
 		previous_id: number | null;
@@ -9090,9 +10162,24 @@ interface EditorAPI {
 	* Each panel has its own view of it, so two panels can show one file in
 	* different view modes. Closing the buffer closes the group.
 	*
+	* A scrollable leaf with `path` shows that file: the buffer that has it
+	* open, as for `bufferId`, or else one the group opens without a tab.
+	* Such a buffer is an ordinary file buffer otherwise (the quit prompt and
+	* hot exit cover it); closing the group closes it if it has no unsaved
+	* changes, and gives it a tab in the group's pane if it has.
+	*
 	* The result names each panel's buffer (`panels`) and split
 	* (`panelSplits`, for `createScrollSyncGroup`, `setLineWrap` and
 	* `setLayoutHints`). Group ids are per window.
+	*
+	* `options.inTabOf` names the buffer whose tab the pane is on: the
+	* group is shown in that tab, instead of in a tab of its own. The tab
+	* stays the file's tab in every way (its name, its unsaved mark, closing
+	* it, its place in the tab bar); only what it shows changes. The group
+	* lives as long as the tab does, and when it closes the tab shows the
+	* file again. For any other buffer, the group gets a tab of its own.
 	*/
-	createBufferGroup(name: string, mode: string, layout: unknown): Promise<BufferGroupResult>;
+	createBufferGroup(name: string, mode: string, layout: unknown, options?: {
+		inTabOf?: number;
+	}): Promise<BufferGroupResult>;
 }

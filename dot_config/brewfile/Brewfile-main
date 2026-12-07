@@ -7,16 +7,18 @@ tap "finestructure/tap", trusted: true
 tap "galaxy-io/tap", trusted: true
 tap "lab421/tap", trusted: true
 tap "nats-io/nats-tools", trusted: true
-tap "nikitabobko/tap"
-tap "olaproeis/ferrite"
+tap "nikitabobko/tap", trusted: { casks: ["aerospace"] }
+tap "olaproeis/ferrite", trusted: true
 tap "raine/aven", trusted: { casks: ["aven"] }
 tap "typewhisper/tap", trusted: true
 # Architectural Decision Record tool in Rust
 brew "adrs"
-# Terminal multiplexer
-brew "tmux"
-# Run Claude Code, Codex, OpenCode and other AI coding agents in tmux
-brew "agent-manager"
+# Codec library for encoding and decoding AV1 video streams
+brew "aom"
+# Apache Portable Runtime library
+brew "apr"
+# Asynchronous DNS library
+brew "c-ares"
 # Download with resuming and segmented downloading
 brew "aria2"
 # Effort free video editing!
@@ -231,8 +233,6 @@ brew "xan"
 brew "xcbeautify"
 # Swift tool to parse xcodebuild output for coding agents
 brew "xcsift"
-# Pluggable terminal workspace, with terminal multiplexer as the base feature
-brew "zellij"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
 # Fish-like fast/unobtrusive autosuggestions for zsh
@@ -387,6 +387,8 @@ cask "peel"
 cask "proxyman"
 # Open-source application manager and system cleaner
 cask "puremac"
+# Markdown editor
+cask "quiet-md"
 # Disk space analyzer
 cask "radix"
 # Control your tools with a few keystrokes
@@ -429,6 +431,8 @@ cask "typewhisper/tap/typewhisper"
 cask "vorssaint"
 # Native desktop client for WhatsApp
 cask "whatsapp"
+# Code editor
+cask "winc"
 # Network protocol analyzer
 cask "wireshark-app"
 # Allows access to WWDC livestreams, videos and sessions

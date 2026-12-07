@@ -8,6 +8,7 @@
     "galaxy-io/tap",
     "lab421/tap",
     "nats-io/nats-tools",
+    "olaproeis/ferrite",
     "typewhisper/tap"
   ],
   "trustedcasks": [
