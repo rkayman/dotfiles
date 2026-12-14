@@ -209,6 +209,7 @@ cask,git-credential-manager,dev,keep,Cross-platform Git credential storage for m
 cask,github,dev,keep,Desktop client for GitHub repositories,,
 cask,gitkraken-cli,dev,keep,CLI for GitKraken,,
 cask,google-drive,base,keep,Client for the Google Drive storage service,,
+cask,grandperspective,**misc**,review,Graphically shows disk usage within a file system,,
 cask,greensignal,media,keep,"Pre-call check for camera, microphone, speaker, and network quality",,
 cask,handbrake-app,media,keep,Open-source video transcoder,,
 cask,hex-fiend,dev,keep,Hex editor focussing on speed,,
