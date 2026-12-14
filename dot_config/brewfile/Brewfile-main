@@ -362,6 +362,8 @@ cask "gitkraken-cli"
 cask "galaxy-io/tap/gnat", trusted: true
 # Client for the Google Drive storage service
 cask "google-drive"
+# Graphically shows disk usage within a file system
+cask "grandperspective"
 # Pre-call check for camera, microphone, speaker, and network quality
 cask "greensignal"
 # Open-source video transcoder

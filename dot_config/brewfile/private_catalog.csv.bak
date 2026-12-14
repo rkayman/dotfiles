@@ -10,7 +10,7 @@ tap,galaxy-io/tap,base,keep,Homebrew tap,trusted: true,
 tap,lab421/tap,base,keep,Homebrew tap for forel app,trusted: true,
 tap,nats-io/nats-tools,base,keep,Homebrew tap,trusted: true,
 tap,nikitabobko/tap,base,keep,Homebrew tap,"trusted: { casks: [""aerospace""] }",
-tap,olaproeis/ferrite,base,keep,"Homebrew tab for cross-platform, Rust markdown editor",,
+tap,olaproeis/ferrite,base,keep,"Homebrew tab for cross-platform, Rust markdown editor",trusted: true,
 tap,raine/aven,base,keep,Homebrew tap,"trusted: { casks: [""aven""] }",
 tap,typewhisper/tap,base,keep,Homebrew tap,trusted: true,
 brew,abtop,ai,keep,Terminal monitor for AI coding agent sessions,,
@@ -35,7 +35,7 @@ brew,bulletty,misc,retire,Pretty feed reader (ATOM/RSS) that stores articles in 
 brew,c-ares,lib,ignore,Asynchronous DNS library,,aria2 azurite codex-acp htmlhint node pake pyright shortest taskline
 brew,caddy,dev,keep,"Powerful, enterprise-ready, open source web server with automatic HTTPS",,
 brew,carl,base,keep,Calendar for the command-line,,
-brew,certifi,lib,ignore,Mozilla CA bundle for Python,,b2-tools cve-bin-tool httptap skillspector snyk-agent-scan subliminal torrra wik
+brew,certifi,lib,ignore,Mozilla CA bundle for Python,,b2-tools cinecli cve-bin-tool httptap isponsorblocktv skillspector snyk-agent-scan subliminal torrra wik
 brew,chezmoi,base,keep,"Manage your dotfiles across multiple diverse machines, securely",,
 brew,cinecli,media,keep,"Browse, inspect, and launch movie torrents directly from your terminal",,
 brew,clippy,misc,keep,Copy files from your terminal that actually paste into GUI apps,,
@@ -127,6 +127,7 @@ brew,python@3.14,base,keep,"Interpreted, interactive, object-oriented programmin
 brew,qo,base,keep,"Interactive minimalist TUI to query JSON, CSV, and TSV using SQL",,
 brew,qrtool,dev,keep,Utility for encoding or decoding QR code,,
 brew,qsv,base,keep,Ultra-fast CSV data-wrangling toolkit,,
+brew,raine/aven/aven,**misc**,review,Local-first task manager CLI and sync server,trusted: true,
 brew,ripgrep,base,keep,Search tool like grep and The Silver Searcher,,
 brew,rust,base,keep,"Safe, concurrent, practical language",,
 brew,rustup,base,keep,Rust toolchain installer,,
