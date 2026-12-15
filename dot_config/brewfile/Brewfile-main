@@ -8,7 +8,6 @@ tap "flewgg/tap", trusted: { casks: ["unfold"] }
 tap "galaxy-io/tap", trusted: true
 tap "lab421/tap", trusted: true
 tap "nats-io/nats-tools", trusted: true
-tap "olaproeis/ferrite", trusted: true
 tap "raine/aven", trusted: { formulae: ["aven"] }
 tap "typewhisper/tap", trusted: true
 # Terminal monitor for AI coding agent sessions
@@ -327,8 +326,6 @@ cask "dotnet-sdk"
 cask "ego-lite"
 # Excalidraw client
 cask "excalidrawz"
-# Cross-platform markdown editor built in Rust
-cask "olaproeis/ferrite/ferrite", trusted: true
 # Offline voice-to-text dictation app with AI enhancement
 cask "fluidvoice"
 # Icon fonts for shell prompts and terminals
