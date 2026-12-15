@@ -8,9 +8,8 @@ tap "flewgg/tap", trusted: { casks: ["unfold"] }
 tap "galaxy-io/tap", trusted: true
 tap "lab421/tap", trusted: true
 tap "nats-io/nats-tools", trusted: true
-tap "nikitabobko/tap", trusted: { casks: ["aerospace"] }
 tap "olaproeis/ferrite", trusted: true
-tap "raine/aven", trusted: { casks: ["aven"] }
+tap "raine/aven", trusted: { formulae: ["aven"] }
 tap "typewhisper/tap", trusted: true
 # Terminal monitor for AI coding agent sessions
 brew "abtop"
@@ -292,12 +291,12 @@ brew "zsh-syntax-highlighting"
 brew "dmmulroy/tap/jj-starship", trusted: true
 # A window border system for macOS
 brew "felixkratz/formulae/borders"
-# Local-first task manager CLI and sync server
-brew "raine/aven/aven", trusted: true
 # Configure Gatekeeper, unquarantine and self-sign apps
 cask "alienator88-sentinel"
 # Inspect application bundles
 cask "apparency"
+# Local-first task manager
+cask "raine/aven/aven", trusted: true
 # Microsoft Azure CLI 2.0
 cask "azure-cli"
 # Per-app volume, EQ and audio device control
@@ -328,6 +327,8 @@ cask "dotnet-sdk"
 cask "ego-lite"
 # Excalidraw client
 cask "excalidrawz"
+# Cross-platform markdown editor built in Rust
+cask "olaproeis/ferrite/ferrite", trusted: true
 # Offline voice-to-text dictation app with AI enhancement
 cask "fluidvoice"
 # Icon fonts for shell prompts and terminals
@@ -436,6 +437,8 @@ cask "puremac"
 cask "quiet-md"
 # Disk space analyzer
 cask "radix"
+# Code editor
+cask "rscode"
 # Snapshot and diff system settings changes
 cask "setshot"
 # SSH and SFTP client
